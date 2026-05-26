@@ -149,21 +149,14 @@ jobs:
       uses: actions/checkout@v4
       
     - name: Deploy to Staging
+      env:
+        API_IMAGE: ${{ needs.build-and-push.outputs.api-image }}
+        STREAMLIT_IMAGE: ${{ needs.build-and-push.outputs.streamlit-image }}
       run: |
         echo "Deploying to staging environment..."
-        echo "API Image: ${{ needs.build-and-push.outputs.api-image }}"
-        echo "Streamlit Image: ${{ needs.build-and-push.outputs.streamlit-image }}"
-        
-        # Here you would typically:
-        # 1. Update Kubernetes manifests
-        # 2. Apply to staging cluster
-        # 3. Run smoke tests
-        
-        # Example with kubectl (requires cluster access):
-        # kubectl set image deployment/fraud-detection-api api=${{ needs.build-and-push.outputs.api-image }} -n staging
-        # kubectl set image deployment/fraud-detection-streamlit streamlit=${{ needs.build-and-push.outputs.streamlit-image }} -n staging
-        # kubectl rollout status deployment/fraud-detection-api -n staging
-        # kubectl rollout status deployment/fraud-detection-streamlit -n staging
+        printf 'API Image: %s\n' "$API_IMAGE"
+        printf 'Streamlit Image: %s\n' "$STREAMLIT_IMAGE"
+        echo "This personal project has no staging cluster. The built container images are the release artifact."
         
     - name: Run Smoke Tests
       run: |
@@ -186,16 +179,14 @@ jobs:
       uses: actions/checkout@v4
       
     - name: Deploy to Production
+      env:
+        API_IMAGE: ${{ needs.build-and-push.outputs.api-image }}
+        STREAMLIT_IMAGE: ${{ needs.build-and-push.outputs.streamlit-image }}
       run: |
         echo "Deploying to production environment..."
-        echo "API Image: ${{ needs.build-and-push.outputs.api-image }}"
-        echo "Streamlit Image: ${{ needs.build-and-push.outputs.streamlit-image }}"
-        
-        # Production deployment with blue-green or canary strategy
-        # kubectl set image deployment/fraud-detection-api api=${{ needs.build-and-push.outputs.api-image }} -n production
-        # kubectl set image deployment/fraud-detection-streamlit streamlit=${{ needs.build-and-push.outputs.streamlit-image }} -n production
-        # kubectl rollout status deployment/fraud-detection-api -n production
-        # kubectl rollout status deployment/fraud-detection-streamlit -n production
+        printf 'API Image: %s\n' "$API_IMAGE"
+        printf 'Streamlit Image: %s\n' "$STREAMLIT_IMAGE"
+        echo "This personal project has no production cluster. The built container images are the release artifact."
         
     - name: Run Production Health Checks
       run: |

@@ -36,7 +36,7 @@ Thank you for your interest in contributing! 🎉
 
 ```bash
 # 1. Clone and setup
-git clone https://github.com/firfircelik/fraud-detection-system.git
+git clone https://github.com/vyom101/fraud-detection-system.git
 cd fraud-detection-system
 
 # 2. Create virtual environment
@@ -100,7 +100,7 @@ Contributors will be:
 ## 📧 Questions?
 
 - 💬 Open a GitHub Issue
-- 📧 Contact [@firfircelik](https://github.com/firfircelik)
+- 📧 Contact [@vyom101](https://github.com/vyom101)
 
 ---
 **Thank you for making this project better! 🚀**

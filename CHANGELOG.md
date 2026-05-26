@@ -248,13 +248,12 @@ For detailed migration instructions, see [MIGRATION.md](docs/MIGRATION.md).
 ## Support
 
 - **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/firfircelik/fraud-detection-system-streamlit/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/firfircelik/fraud-detection-system-streamlit/discussions)
+- **Issues**: [GitHub Issues](https://github.com/vyom101/fraud-detection-system/issues)
+- **Repository**: [vyom101/fraud-detection-system](https://github.com/vyom101/fraud-detection-system)
 
 ## Contributors
 
-- **Fırat Çelik** - Lead Developer & Architect
-- **Enterprise Team** - System Design & Implementation
+- **Vyom Desai** ([@vyom101](https://github.com/vyom101)) - Maintainer
 
 ## License
 

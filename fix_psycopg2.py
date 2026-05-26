@@ -44,5 +44,5 @@ def fix_psycopg2_connections(file_path):
     print(f"Fixed psycopg2 connections in {file_path}")
 
 if __name__ == "__main__":
-    fix_psycopg2_connections('/Users/firatcelik/Desktop/fraud-detection-system-streamlit/backend/api/main.py')
+    fix_psycopg2_connections('backend/api/main.py')
     print("All psycopg2 connections have been replaced with SQLAlchemy engine connections")

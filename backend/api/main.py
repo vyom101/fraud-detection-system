@@ -600,6 +600,16 @@ async def health_check_simple():
     return {"status": "OK"}
 
 
+@app.get("/api/status")
+async def api_status():
+    """Status endpoint for integration checks and uptime monitors."""
+    return {
+        "status": "OK",
+        "service": "fraud-detection-api",
+        "version": "2.0.0",
+    }
+
+
 @app.get("/metrics")
 async def metrics():
     """Metrics endpoint for monitoring"""

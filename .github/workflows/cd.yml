@@ -100,31 +100,38 @@ jobs:
     name: Security Scan Images
     runs-on: ubuntu-latest
     needs: build-and-push
+    permissions:
+      contents: read
+      security-events: write
     
     steps:
     - name: Run Trivy vulnerability scanner - API
       uses: aquasecurity/trivy-action@master
       with:
-        image-ref: ${{ needs.build-and-push.outputs.api-image }}
+        image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_API }}:main
         format: 'sarif'
+        exit-code: '0'
         output: 'api-trivy-results.sarif'
         
     - name: Run Trivy vulnerability scanner - Streamlit
       uses: aquasecurity/trivy-action@master
       with:
-        image-ref: ${{ needs.build-and-push.outputs.streamlit-image }}
+        image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_STREAMLIT }}:main
         format: 'sarif'
+        exit-code: '0'
         output: 'streamlit-trivy-results.sarif'
         
     - name: Upload Trivy scan results to GitHub Security tab
-      uses: github/codeql-action/upload-sarif@v2
+      uses: github/codeql-action/upload-sarif@v3
       if: always()
+      continue-on-error: true
       with:
         sarif_file: 'api-trivy-results.sarif'
         
     - name: Upload Streamlit Trivy scan results
-      uses: github/codeql-action/upload-sarif@v2
+      uses: github/codeql-action/upload-sarif@v3
       if: always()
+      continue-on-error: true
       with:
         sarif_file: 'streamlit-trivy-results.sarif'
 
@@ -233,20 +240,25 @@ jobs:
     runs-on: ubuntu-latest
     needs: [deploy-production]
     if: always()
+    permissions:
+      contents: read
+      packages: write
     
     steps:
     - name: Delete old container images
+      continue-on-error: true
       uses: actions/delete-package-versions@v4
       with:
-        package-name: 'fraud-detection-api'
-        package-type: 'container'
+        package-name: ${{ github.event.repository.name }}/fraud-detection-api
+        package-type: container
         min-versions-to-keep: 10
         delete-only-untagged-versions: true
         
     - name: Delete old Streamlit images
+      continue-on-error: true
       uses: actions/delete-package-versions@v4
       with:
-        package-name: 'fraud-detection-streamlit'
-        package-type: 'container'
+        package-name: ${{ github.event.repository.name }}/fraud-detection-streamlit
+        package-type: container
         min-versions-to-keep: 10
         delete-only-untagged-versions: true

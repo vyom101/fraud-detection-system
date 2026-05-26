@@ -10,6 +10,8 @@
 
 > **Enterprise-grade real-time fraud detection system with advanced ML ensemble, modern dashboard, and production-ready architecture.**
 
+Personal project by [Vyom Desai](https://github.com/vyom101).
+
 ## �️ **Project Structure**
 
 ```
@@ -109,8 +111,8 @@ fraud-detection-system/
 
 ```bash
 # Clone repository
-git clone https://github.com/firfircelik/fraud-detection-system-streamlit.git
-cd fraud-detection-system-streamlit
+git clone https://github.com/vyom101/fraud-detection-system.git
+cd fraud-detection-system
 
 # Start all services with Docker Compose
 docker-compose up -d
@@ -258,9 +260,9 @@ uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 ### 🐳 Docker Deployment
 
 ```bash
-# Option 1: Use pre-built image from GitHub Container Registry
-docker pull ghcr.io/firfircelik/fraud-detection-system-streamlit/fraud-backend:latest
-docker run -p 8080:8080 ghcr.io/firfircelik/fraud-detection-system-streamlit/fraud-backend:latest
+# Option 1: Build the backend image from this repository
+docker build -f backend/Dockerfile -t fraud-backend .
+docker run -p 8080:8080 fraud-backend
 
 # Option 2: Build locally
 docker build -f docker/Dockerfile.backend -t fraud-backend .

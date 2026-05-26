@@ -2409,7 +2409,7 @@ st.markdown(
         <h4>🛡️ Enterprise Fraud Detection System</h4>
         <p>Powered by Streamlit, FastAPI, Elasticsearch, Redis & Advanced ML</p>
         <p>Real-time fraud detection with 99.9% uptime and sub-second response times</p>
-        <small>© 2025 Fraud Detection System. All rights reserved.<br/>Developed by <strong>Firat Celik</strong> | <a href="https://firatcelik.vercel.app" target="_blank" style="color: #1f77b4; text-decoration: none;">Portfolio</a></small>
+        <small>© 2026 Fraud Detection System. All rights reserved.<br/>Developed by <strong>Vyom Desai</strong> | <a href="https://github.com/vyom101" target="_blank" style="color: #1f77b4; text-decoration: none;">GitHub</a></small>
     </div>
     """,
     unsafe_allow_html=True,

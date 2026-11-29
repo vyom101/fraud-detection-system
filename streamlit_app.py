@@ -5,6 +5,7 @@ Advanced frontend showcasing all backend functionalities
 """
 
 import csv
+import os
 import time
 import uuid
 from datetime import datetime, timedelta
@@ -125,7 +126,7 @@ st.markdown(
 )
 
 # Configuration
-API_BASE_URL = "http://localhost:8080"
+API_BASE_URL = os.getenv("API_URL", "http://localhost:8080")
 
 
 # Enhanced Helper Functions
@@ -403,12 +404,12 @@ def get_streaming_status():
         return None
 
 
-# Ana başlık
+# Main heading
 st.markdown(
     '<h1 class="main-header">Fraud Detection Dashboard</h1>', unsafe_allow_html=True
 )
 
-# API durumu kontrolü
+# API status check
 api_status = check_api_health()
 if not api_status:
     st.error(
@@ -558,7 +559,7 @@ if page == "🏠 Dashboard":
     dashboard_data = fetch_dashboard_data()
 
     if dashboard_data:
-        # Üst metrikler
+        # Top metrics
         col1, col2, col3, col4 = st.columns(4)
 
         with col1:
@@ -575,14 +576,21 @@ if page == "🏠 Dashboard":
             )
 
         with col3:
-            fraud_rate = dashboard_data.get("fraud_rate", 0)
+            fraud_rate = dashboard_data.get("fraud_rate", 0) or 0
             st.markdown(
-                f'<div class="metric-card"><h3>{fraud_rate:.2f}%</h3><p>Fraud Rate</p></div>',
+                f'<div class="metric-card"><h3>{fraud_rate * 100:.2f}%</h3><p>Fraud Rate</p></div>',
                 unsafe_allow_html=True,
             )
 
         with col4:
-            avg_fraud_amount = dashboard_data.get("average_fraud_amount", 0)
+            avg_fraud_amount = dashboard_data.get("average_fraud_amount")
+            if avg_fraud_amount is None:
+                avg_fraud_amount = (
+                    dashboard_data.get("amount_patterns", {}).get(
+                        "average_fraud_amount", 0
+                    )
+                    or 0
+                )
             st.markdown(
                 f'<div class="metric-card"><h3>${avg_fraud_amount:,.2f}</h3><p>Average Fraud Amount</p></div>',
                 unsafe_allow_html=True,
@@ -590,7 +598,7 @@ if page == "🏠 Dashboard":
 
         st.markdown("---")
 
-        # Grafikler
+        # Charts
         col1, col2 = st.columns(2)
 
         with col1:
@@ -633,7 +641,7 @@ if page == "🏠 Dashboard":
         if recent_transactions:
             df = pd.DataFrame(recent_transactions)
 
-            # Risk seviyesine göre renklendirme
+            # Color rows by risk level
             def color_risk(val):
                 colors = {
                     "LOW": "background-color: #d5f4e6",
@@ -656,11 +664,11 @@ elif page == "🔍 Transaction Analysis":
 
         with col1:
             user_id = st.text_input(
-                "👤 User ID", placeholder="User ID veya Merchant ID'den biri gerekli"
+                "👤 User ID", placeholder="Enter a user ID or a merchant ID"
             )
             merchant_id = st.text_input(
                 "🏪 Merchant ID",
-                placeholder="User ID veya Merchant ID'den biri gerekli",
+                placeholder="Enter a user ID or a merchant ID",
             )
             amount = st.number_input(
                 "💰 Amount (Optional)", min_value=0.01, value=100.0, step=0.01
@@ -690,9 +698,9 @@ elif page == "🔍 Transaction Analysis":
                     "healthcare",
                 ],
             )
-            location = st.text_input("📍 Location (Optional)", placeholder="Opsiyonel")
+            location = st.text_input("📍 Location (Optional)", placeholder="Optional")
             device_id = st.text_input(
-                "📱 Device ID (Optional)", placeholder="Opsiyonel"
+                "📱 Device ID (Optional)", placeholder="Optional"
             )
 
         submitted = st.form_submit_button("🔍 Analyze", use_container_width=True)
@@ -703,7 +711,7 @@ elif page == "🔍 Transaction Analysis":
             merchant_id_clean = merchant_id.strip() if merchant_id else ""
 
             if not user_id_clean and not merchant_id_clean:
-                st.error("❌ User ID veya Merchant ID'den en az biri gerekli!")
+                st.error("❌ Enter at least a user ID or a merchant ID.")
             else:
                 # Generate transaction ID
                 transaction_id = str(uuid.uuid4())
@@ -2409,7 +2417,6 @@ st.markdown(
         <h4>🛡️ Enterprise Fraud Detection System</h4>
         <p>Powered by Streamlit, FastAPI, Elasticsearch, Redis & Advanced ML</p>
         <p>Real-time fraud detection with 99.9% uptime and sub-second response times</p>
-        <small>© 2026 Fraud Detection System. All rights reserved.<br/>Developed by <strong>Vyom Desai</strong> | <a href="https://github.com/vyom101" target="_blank" style="color: #1f77b4; text-decoration: none;">GitHub</a></small>
     </div>
     """,
     unsafe_allow_html=True,

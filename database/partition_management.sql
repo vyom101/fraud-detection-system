@@ -1,19 +1,19 @@
 -- =====================================================
 -- AUTOMATIC PARTITION MANAGEMENT SYSTEM
--- PostgreSQL otomatik partition yönetimi
+-- Automatic PostgreSQL partition management
 -- =====================================================
 
--- pg_partman extension'ı yükle (otomatik partition yönetimi için)
+-- Load pg_partman for automatic partition management
 CREATE EXTENSION IF NOT EXISTS pg_partman;
 
--- Partition yönetimi için schema oluştur
+-- Schema for partition management
 CREATE SCHEMA IF NOT EXISTS partman;
 
 -- =====================================================
--- OTOMATIK PARTITION OLUŞTURMA FONKSİYONLARI
+-- AUTOMATIC PARTITION CREATION FUNCTIONS
 -- =====================================================
 
--- Otomatik monthly partition oluşturma fonksiyonu
+-- Create monthly partitions automatically
 CREATE OR REPLACE FUNCTION create_monthly_partitions(
     parent_table TEXT,
     start_date DATE DEFAULT CURRENT_DATE,
@@ -26,14 +26,14 @@ DECLARE
     next_partition_date DATE;
     sql_command TEXT;
 BEGIN
-    -- Gelecek 6 ay için partition'lar oluştur
+    -- Create partitions for the next 6 months
     FOR i IN 0..months_ahead LOOP
         partition_date := DATE_TRUNC('month', start_date) + (i || ' months')::INTERVAL;
         next_partition_date := partition_date + INTERVAL '1 month';
         
         partition_name := parent_table || '_' || TO_CHAR(partition_date, 'YYYY_MM');
         
-        -- Partition'ın zaten var olup olmadığını kontrol et
+        -- Skip the partition if it already exists
         IF NOT EXISTS (
             SELECT 1 FROM pg_tables 
             WHERE tablename = partition_name
@@ -54,7 +54,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Eski partition'ları temizleme fonksiyonu
+-- Drop partitions older than the retention window
 CREATE OR REPLACE FUNCTION cleanup_old_partitions(
     parent_table TEXT,
     retention_months INTEGER DEFAULT 24
@@ -67,14 +67,14 @@ DECLARE
 BEGIN
     cutoff_date := CURRENT_DATE - (retention_months || ' months')::INTERVAL;
     
-    -- Eski partition'ları bul ve sil
+    -- Find and drop old partitions
     FOR partition_record IN
         SELECT schemaname, tablename
         FROM pg_tables
         WHERE tablename LIKE parent_table || '_%'
         AND tablename ~ '\d{4}_\d{2}$'
     LOOP
-        -- Partition tarihini çıkar
+        -- Parse the partition date from the table name
         DECLARE
             partition_date_str TEXT;
             partition_date DATE;
@@ -101,20 +101,20 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- =====================================================
--- PG_PARTMAN İLE OTOMATIK YÖNETİM
+-- AUTOMATIC MANAGEMENT WITH PG_PARTMAN
 -- =====================================================
 
--- Transactions tablosu için pg_partman kurulumu
+-- Register the transactions table with pg_partman
 SELECT partman.create_parent(
     p_parent_table => 'public.transactions',
     p_control => 'transaction_timestamp',
     p_type => 'range',
     p_interval => 'monthly',
-    p_premake => 6,  -- 6 ay önceden oluştur
+    p_premake => 6,  -- Create 6 months ahead
     p_start_partition => '2024-01-01'
 );
 
--- ML features tablosu için otomatik partitioning
+-- Automatic monthly partitions for ML features
 SELECT partman.create_parent(
     p_parent_table => 'public.ml_features',
     p_control => 'created_at',
@@ -124,7 +124,7 @@ SELECT partman.create_parent(
     p_start_partition => '2024-01-01'
 );
 
--- Fraud alerts tablosu için otomatik partitioning
+-- Automatic monthly partitions for fraud alerts
 SELECT partman.create_parent(
     p_parent_table => 'public.fraud_alerts',
     p_control => 'created_at',
@@ -134,13 +134,13 @@ SELECT partman.create_parent(
     p_start_partition => '2024-01-01'
 );
 
--- System metrics için günlük partitioning (yüksek volume için)
+-- Daily partitions for high-volume system metrics
 SELECT partman.create_parent(
     p_parent_table => 'public.system_metrics',
     p_control => 'timestamp',
     p_type => 'range',
     p_interval => 'daily',
-    p_premake => 30,  -- 30 gün önceden oluştur
+    p_premake => 30,  -- Create 30 days ahead
     p_start_partition => '2024-01-01'
 );
 
@@ -148,30 +148,30 @@ SELECT partman.create_parent(
 -- OTOMATIK MAINTENANCE SCHEDULER
 -- =====================================================
 
--- pg_cron extension'ı yükle (scheduled jobs için)
+-- Load pg_cron for scheduled jobs
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 
--- Her gün gece yarısı partition maintenance çalıştır
+-- Run partition maintenance every day at midnight
 SELECT cron.schedule(
     'partition-maintenance',
-    '0 0 * * *',  -- Her gün gece yarısı
+    '0 0 * * *',  -- Every day at midnight
     $$
-    -- Yeni partition'lar oluştur
+    -- Create new partitions
     SELECT partman.run_maintenance_proc();
     
-    -- Manuel partition'lar için de çalıştır
+    -- Also create partitions that are managed manually
     SELECT create_monthly_partitions('transactions', CURRENT_DATE, 6);
     SELECT create_monthly_partitions('ml_features', CURRENT_DATE, 3);
     SELECT create_monthly_partitions('fraud_alerts', CURRENT_DATE, 6);
     $$
 );
 
--- Haftalık eski partition temizliği
+-- Weekly cleanup of old partitions
 SELECT cron.schedule(
     'partition-cleanup',
     '0 2 * * 0',  -- Her pazar gece 02:00
     $$
-    -- Eski partition'ları temizle (2 yıl retention)
+    -- Drop partitions past the retention window (2 years for transactions)
     SELECT cleanup_old_partitions('transactions', 24);
     SELECT cleanup_old_partitions('ml_features', 12);
     SELECT cleanup_old_partitions('fraud_alerts', 36);
@@ -195,10 +195,10 @@ SELECT
     pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) as size,
     pg_total_relation_size(schemaname||'.'||tablename) as size_bytes
 FROM pg_tables
-WHERE tablename LIKE '%_2%'  -- Partition tabloları
+WHERE tablename LIKE '%_2%'  -- Partition tables
 ORDER BY partition_date DESC;
 
--- Gelecek partition'ların eksik olup olmadığını kontrol eden fonksiyon
+-- List monthly partitions that have not been created yet
 CREATE OR REPLACE FUNCTION check_future_partitions(
     parent_table TEXT,
     months_ahead INTEGER DEFAULT 3
@@ -223,7 +223,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Partition health check fonksiyonu
+-- Partition health check function
 CREATE OR REPLACE FUNCTION partition_health_check()
 RETURNS TABLE(
     table_name TEXT,
@@ -232,7 +232,7 @@ RETURNS TABLE(
     recommendation TEXT
 ) AS $$
 BEGIN
-    -- Transactions tablosu kontrolü
+    -- Check the transactions table
     IF EXISTS (SELECT 1 FROM check_future_partitions('transactions', 3)) THEN
         table_name := 'transactions';
         status := 'WARNING';
@@ -247,7 +247,7 @@ BEGIN
         RETURN NEXT;
     END IF;
     
-    -- Diğer tablolar için benzer kontroller...
+    -- Repeat the same check for the other partitioned tables...
     -- (ML features, fraud alerts, etc.)
 END;
 $$ LANGUAGE plpgsql;
@@ -256,7 +256,7 @@ $$ LANGUAGE plpgsql;
 -- PARTITION STATISTICS VE PERFORMANCE
 -- =====================================================
 
--- Partition istatistikleri view'ı
+-- Partition statistics view
 CREATE OR REPLACE VIEW v_partition_stats AS
 SELECT 
     schemaname,
@@ -271,10 +271,10 @@ SELECT
     last_analyze,
     last_autoanalyze
 FROM pg_stat_user_tables
-WHERE tablename LIKE '%_2%'  -- Partition tabloları
+WHERE tablename LIKE '%_2%'  -- Partition tables
 ORDER BY n_live_tup DESC;
 
--- Partition pruning effectiveness kontrolü
+-- Check whether partition pruning is effective
 CREATE OR REPLACE FUNCTION check_partition_pruning(query_text TEXT)
 RETURNS TABLE(
     partition_name TEXT,
@@ -282,9 +282,8 @@ RETURNS TABLE(
     estimated_cost NUMERIC
 ) AS $$
 BEGIN
-    -- Bu fonksiyon EXPLAIN çıktısını analiz ederek
-    -- hangi partition'ların tarandığını gösterir
-    -- (Gerçek implementasyon daha karmaşık olacak)
+    -- Inspect EXPLAIN output and report which partitions were scanned.
+    -- A full implementation would parse the plan in more detail.
     
     RETURN QUERY
     SELECT 
@@ -303,7 +302,7 @@ $$ LANGUAGE plpgsql;
 -- PARTITION BACKUP VE RECOVERY
 -- =====================================================
 
--- Partition-specific backup fonksiyonu
+-- Partition-specific backup function
 CREATE OR REPLACE FUNCTION backup_partition(
     partition_name TEXT,
     backup_location TEXT DEFAULT '/backup/partitions/'
@@ -321,8 +320,8 @@ BEGIN
         current_database()
     );
     
-    -- Bu gerçek implementasyonda pg_dump çalıştırılacak
-    -- Şimdilik sadece log yazıyoruz
+    -- A full implementation would run pg_dump.
+    -- For now this only writes a log message.
     RAISE NOTICE 'Backup command: %', backup_command;
     
     RETURN true;
@@ -337,13 +336,13 @@ $$ LANGUAGE plpgsql;
 -- INITIAL SETUP VE CONFIGURATION
 -- =====================================================
 
--- Mevcut data için partition'ları oluştur
+-- Create partitions for existing data
 DO $$
 BEGIN
-    -- 2024 ve 2025 için partition'lar oluştur
+    -- Create partitions covering 2024 and 2025
     PERFORM create_monthly_partitions('transactions', '2024-01-01'::DATE, 15);
     
-    -- Diğer tablolar için de oluştur
+    -- Create partitions for the other tables as well
     PERFORM create_monthly_partitions('ml_features', '2024-01-01'::DATE, 12);
     PERFORM create_monthly_partitions('fraud_alerts', '2024-01-01'::DATE, 15);
     
@@ -351,11 +350,11 @@ BEGIN
 END;
 $$;
 
--- Partition management ayarları
+-- Partition management settings
 UPDATE partman.part_config 
 SET 
-    retention = '24 months',  -- 2 yıl retention
-    retention_keep_table = false,  -- Eski partition'ları sil
+    retention = '24 months',  -- Keep 2 years
+    retention_keep_table = false,  -- Drop old partitions
     retention_keep_index = false,
     optimize_trigger = 4,  -- Performance optimization
     optimize_constraint = 4
@@ -365,7 +364,7 @@ WHERE parent_table = 'public.transactions';
 -- MONITORING VE ALERTING QUERIES
 -- =====================================================
 
--- Günlük partition health check
+-- Daily partition health check
 CREATE OR REPLACE VIEW v_daily_partition_health AS
 SELECT 
     CURRENT_DATE as check_date,
@@ -399,37 +398,37 @@ WHERE tablename LIKE '%_2%'
 ORDER BY n_tup_ins DESC;
 
 -- =====================================================
--- FINAL NOTES VE BEST PRACTICES
+-- FINAL NOTES AND BEST PRACTICES
 -- =====================================================
 
 /*
-OTOMATIK PARTITION YÖNETİMİ BEST PRACTICES:
+AUTOMATIC PARTITION MANAGEMENT BEST PRACTICES:
 
-1. **Monitoring**: 
-   - Günlük partition health check çalıştır
-   - Disk kullanımını izle
-   - Query performance'ı takip et
+1. **Monitoring**:
+   - Run the partition health check daily
+   - Watch disk usage
+   - Track query performance
 
 2. **Maintenance**:
-   - pg_partman.run_maintenance_proc() düzenli çalıştır
-   - Eski partition'ları otomatik temizle
-   - Backup stratejini partition'lara göre ayarla
+   - Run pg_partman.run_maintenance_proc() on a schedule
+   - Drop old partitions automatically
+   - Align backups with partition boundaries
 
 3. **Performance**:
-   - Partition pruning'in çalıştığını kontrol et
-   - Index'leri partition'lara göre optimize et
-   - Constraint exclusion'ı aktif tut
+   - Confirm partition pruning is used
+   - Keep indexes aligned with the partition key
+   - Leave constraint exclusion enabled
 
 4. **Troubleshooting**:
-   - v_partition_status view'ını kullan
-   - partition_health_check() fonksiyonunu çalıştır
-   - Log'ları düzenli kontrol et
+   - Query v_partition_status
+   - Run partition_health_check()
+   - Review the logs regularly
 
 5. **Scaling**:
-   - Büyük tablolar için günlük partitioning düşün
-   - Sub-partitioning gerekirse uygula
-   - Parallel processing'i partition'larla optimize et
+   - Use daily partitions for very large tables
+   - Add sub-partitions when a single level is not enough
+   - Use partition-wise parallel query execution
 */
 
 -- Success message
-SELECT 'Otomatik partition yönetimi başarıyla kuruldu! 🎉' as status;
+SELECT 'Automatic partition management installed successfully.' as status;

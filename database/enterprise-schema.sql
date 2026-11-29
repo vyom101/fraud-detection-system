@@ -362,7 +362,7 @@ CREATE TABLE ml_features (
     shared_device_count INTEGER DEFAULT 0,
     
     -- Metadata
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
     
     -- Constraints (Note: transaction_id has unique constraint with timestamp)
     -- CONSTRAINT fk_ml_features_transaction FOREIGN KEY (transaction_id) REFERENCES transactions(transaction_id)
@@ -445,7 +445,7 @@ CREATE TABLE model_predictions (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     
     -- Constraints
-    CONSTRAINT fk_model_predictions_transaction FOREIGN KEY (transaction_id) REFERENCES transactions(transaction_id),
+    -- FK omitted: partitioned transactions cannot unique-constrain transaction_id alone
     CONSTRAINT chk_prediction_score CHECK (prediction_score >= 0.0000 AND prediction_score <= 1.0000)
 );
 
@@ -637,14 +637,14 @@ CREATE TABLE fraud_alerts (
     
     -- Metadata
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
     
-    -- Constraints
-    CONSTRAINT fk_fraud_alerts_transaction FOREIGN KEY (transaction_id) REFERENCES transactions(transaction_id)
-);--
- Real-time system metrics for monitoring
+    -- FK omitted: partitioned transactions cannot unique-constrain transaction_id alone
+);
+
+-- Real-time system metrics for monitoring
 CREATE TABLE system_metrics (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID DEFAULT uuid_generate_v4(),
     metric_name VARCHAR(100) NOT NULL,
     metric_category VARCHAR(50) NOT NULL, -- 'PERFORMANCE', 'BUSINESS', 'TECHNICAL', 'SECURITY'
     metric_value DECIMAL(15,4) NOT NULL,
@@ -668,7 +668,7 @@ CREATE TABLE system_metrics (
     collection_method VARCHAR(50),
     
     -- Constraints
-    CONSTRAINT idx_system_metrics_time_name UNIQUE (timestamp, metric_name, labels)
+    CONSTRAINT idx_system_metrics_time_name UNIQUE (timestamp, metric_name)
 ) PARTITION BY RANGE (timestamp);
 
 -- Create hourly partitions for system metrics
@@ -677,7 +677,7 @@ FOR VALUES FROM ('2024-01-01 00:00:00') TO ('2024-01-01 01:00:00');
 
 -- API usage and performance tracking
 CREATE TABLE api_usage (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID DEFAULT uuid_generate_v4(),
     
     -- Request details
     endpoint VARCHAR(200) NOT NULL,
@@ -722,7 +722,7 @@ CREATE TABLE api_usage (
 
 -- Comprehensive audit trail
 CREATE TABLE audit_trail (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID DEFAULT uuid_generate_v4(),
     
     -- Actor information
     user_id VARCHAR(100),
@@ -977,8 +977,9 @@ CREATE TABLE user_analytics (
     -- Constraints
     CONSTRAINT uk_user_analytics_user_date UNIQUE (user_id, date),
     CONSTRAINT fk_user_analytics_user FOREIGN KEY (user_id) REFERENCES users(user_id)
-);-- ===
-==================================================
+);
+
+-- =====================================================
 -- CONFIGURATION AND SYSTEM MANAGEMENT
 -- =====================================================
 
@@ -1015,7 +1016,7 @@ CREATE TABLE system_config (
 
 -- Real-time processing queue
 CREATE TABLE transaction_stream (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID DEFAULT uuid_generate_v4(),
     transaction_id VARCHAR(100) NOT NULL,
     
     -- Processing status
@@ -1079,123 +1080,123 @@ CREATE TABLE feature_cache (
 -- =====================================================
 
 -- Primary business indexes
-CREATE INDEX CONCURRENTLY idx_transactions_user_timestamp 
+CREATE INDEX idx_transactions_user_timestamp 
 ON transactions (user_id, transaction_timestamp DESC);
 
-CREATE INDEX CONCURRENTLY idx_transactions_merchant_timestamp 
+CREATE INDEX idx_transactions_merchant_timestamp 
 ON transactions (merchant_id, transaction_timestamp DESC);
 
-CREATE INDEX CONCURRENTLY idx_transactions_fraud_score 
+CREATE INDEX idx_transactions_fraud_score 
 ON transactions (fraud_score DESC) WHERE fraud_score > 0.5;
 
-CREATE INDEX CONCURRENTLY idx_transactions_risk_level 
+CREATE INDEX idx_transactions_risk_level 
 ON transactions (risk_level, transaction_timestamp DESC) 
 WHERE risk_level IN ('HIGH', 'CRITICAL');
 
-CREATE INDEX CONCURRENTLY idx_transactions_amount_range 
+CREATE INDEX idx_transactions_amount_range 
 ON transactions (amount DESC, transaction_timestamp DESC);
 
-CREATE INDEX CONCURRENTLY idx_transactions_location 
+CREATE INDEX idx_transactions_location 
 ON transactions (latitude, longitude) WHERE latitude IS NOT NULL AND longitude IS NOT NULL;
 
-CREATE INDEX CONCURRENTLY idx_transactions_device 
+CREATE INDEX idx_transactions_device 
 ON transactions (device_id, transaction_timestamp DESC) WHERE device_id IS NOT NULL;
 
-CREATE INDEX CONCURRENTLY idx_transactions_ip 
+CREATE INDEX idx_transactions_ip 
 ON transactions (ip_address, transaction_timestamp DESC) WHERE ip_address IS NOT NULL;
 
 -- ML and analytics indexes
-CREATE INDEX CONCURRENTLY idx_ml_features_transaction 
+CREATE INDEX idx_ml_features_transaction 
 ON ml_features (transaction_id);
 
-CREATE INDEX CONCURRENTLY idx_ml_features_version_time 
+CREATE INDEX idx_ml_features_version_time 
 ON ml_features (feature_version, created_at DESC);
 
-CREATE INDEX CONCURRENTLY idx_model_predictions_transaction 
+CREATE INDEX idx_model_predictions_transaction 
 ON model_predictions (transaction_id);
 
-CREATE INDEX CONCURRENTLY idx_model_predictions_model_time 
+CREATE INDEX idx_model_predictions_model_time 
 ON model_predictions (model_name, model_version, created_at DESC);
 
-CREATE INDEX CONCURRENTLY idx_model_performance_model_date 
+CREATE INDEX idx_model_performance_model_date 
 ON ml_model_performance (model_name, evaluation_date DESC);
 
 -- Alert and monitoring indexes
-CREATE INDEX CONCURRENTLY idx_fraud_alerts_status_time 
+CREATE INDEX idx_fraud_alerts_status_time 
 ON fraud_alerts (status, created_at DESC);
 
-CREATE INDEX CONCURRENTLY idx_fraud_alerts_severity_time 
+CREATE INDEX idx_fraud_alerts_severity_time 
 ON fraud_alerts (severity, created_at DESC) WHERE severity IN ('HIGH', 'CRITICAL');
 
-CREATE INDEX CONCURRENTLY idx_fraud_alerts_transaction 
+CREATE INDEX idx_fraud_alerts_transaction 
 ON fraud_alerts (transaction_id) WHERE transaction_id IS NOT NULL;
 
-CREATE INDEX CONCURRENTLY idx_system_metrics_name_time 
+CREATE INDEX idx_system_metrics_name_time 
 ON system_metrics (metric_name, timestamp DESC);
 
-CREATE INDEX CONCURRENTLY idx_system_metrics_category_time 
+CREATE INDEX idx_system_metrics_category_time 
 ON system_metrics (metric_category, timestamp DESC);
 
 -- Security and audit indexes
-CREATE INDEX CONCURRENTLY idx_audit_trail_user_time 
+CREATE INDEX idx_audit_trail_user_time 
 ON audit_trail (user_id, timestamp DESC) WHERE user_id IS NOT NULL;
 
-CREATE INDEX CONCURRENTLY idx_audit_trail_resource_time 
+CREATE INDEX idx_audit_trail_resource_time 
 ON audit_trail (resource_type, resource_id, timestamp DESC);
 
-CREATE INDEX CONCURRENTLY idx_audit_trail_action_time 
+CREATE INDEX idx_audit_trail_action_time 
 ON audit_trail (action, timestamp DESC);
 
-CREATE INDEX CONCURRENTLY idx_user_sessions_user_active 
+CREATE INDEX idx_user_sessions_user_active 
 ON user_sessions (user_id, is_active, last_activity DESC);
 
-CREATE INDEX CONCURRENTLY idx_user_sessions_active_time 
+CREATE INDEX idx_user_sessions_active_time 
 ON user_sessions (last_activity DESC) WHERE is_active = TRUE;
 
-CREATE INDEX CONCURRENTLY idx_security_events_severity_time 
+CREATE INDEX idx_security_events_severity_time 
 ON security_events (severity, created_at DESC);
 
 -- User and merchant indexes
-CREATE INDEX CONCURRENTLY idx_users_risk_score 
+CREATE INDEX idx_users_risk_score 
 ON users (risk_score DESC, risk_level);
 
-CREATE INDEX CONCURRENTLY idx_users_last_transaction 
+CREATE INDEX idx_users_last_transaction 
 ON users (last_transaction_at DESC) WHERE last_transaction_at IS NOT NULL;
 
-CREATE INDEX CONCURRENTLY idx_merchants_risk_score 
+CREATE INDEX idx_merchants_risk_score 
 ON merchants (risk_score DESC, risk_level);
 
-CREATE INDEX CONCURRENTLY idx_merchants_active_volume 
+CREATE INDEX idx_merchants_active_volume 
 ON merchants (is_active, transaction_volume_30d DESC) WHERE is_active = TRUE;
 
 -- Text search indexes using trigram
-CREATE INDEX CONCURRENTLY idx_merchants_name_trgm 
+CREATE INDEX idx_merchants_name_trgm 
 ON merchants USING gin (business_name gin_trgm_ops);
 
-CREATE INDEX CONCURRENTLY idx_fraud_alerts_title_trgm 
+CREATE INDEX idx_fraud_alerts_title_trgm 
 ON fraud_alerts USING gin (title gin_trgm_ops);
 
-CREATE INDEX CONCURRENTLY idx_users_email_trgm 
+CREATE INDEX idx_users_email_trgm 
 ON users USING gin (email gin_trgm_ops) WHERE email IS NOT NULL;
 
 -- JSON indexes for flexible queries
-CREATE INDEX CONCURRENTLY idx_ml_features_feature_data 
+CREATE INDEX idx_ml_features_feature_data 
 ON ml_features USING gin (feature_version);
 
-CREATE INDEX CONCURRENTLY idx_fraud_patterns_rules 
+CREATE INDEX idx_fraud_patterns_rules 
 ON fraud_patterns USING gin (pattern_rules);
 
-CREATE INDEX CONCURRENTLY idx_system_config_category 
+CREATE INDEX idx_system_config_category 
 ON system_config USING gin (category);
 
 -- Composite indexes for complex queries
-CREATE INDEX CONCURRENTLY idx_transactions_user_merchant_time 
+CREATE INDEX idx_transactions_user_merchant_time 
 ON transactions (user_id, merchant_id, transaction_timestamp DESC);
 
-CREATE INDEX CONCURRENTLY idx_transactions_amount_fraud_time 
+CREATE INDEX idx_transactions_amount_fraud_time 
 ON transactions (amount DESC, fraud_score DESC, transaction_timestamp DESC);
 
-CREATE INDEX CONCURRENTLY idx_daily_metrics_date_fraud_rate 
+CREATE INDEX idx_daily_metrics_date_fraud_rate 
 ON daily_metrics (date DESC, fraud_rate DESC);
 
 -- =====================================================
@@ -1308,9 +1309,9 @@ CREATE TRIGGER update_fraud_alerts_updated_at BEFORE UPDATE ON fraud_alerts
 CREATE OR REPLACE FUNCTION refresh_fraud_dashboard()
 RETURNS void AS $$
 BEGIN
-    REFRESH MATERIALIZED VIEW CONCURRENTLY mv_fraud_dashboard_realtime;
-    REFRESH MATERIALIZED VIEW CONCURRENTLY mv_model_performance_summary;
-    REFRESH MATERIALIZED VIEW CONCURRENTLY mv_top_risk_merchants;
+    REFRESH MATERIALIZED VIEW mv_fraud_dashboard_realtime;
+    REFRESH MATERIALIZED VIEW mv_model_performance_summary;
+    REFRESH MATERIALIZED VIEW mv_top_risk_merchants;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -1399,13 +1400,16 @@ BEGIN
         END LOOP;
     END LOOP;
 END;
-$$ LANGUAGE plpgsql;-- ==
-===================================================
+$$ LANGUAGE plpgsql;
+
+-- =====================================================
 -- INITIAL DATA AND CONFIGURATION
 -- =====================================================
 
 -- Insert default system configuration
-INSERT INTO system_config (config_key, config_value, description, category) VALUES
+INSERT INTO system_config (config_key, config_value, description, category)
+SELECT key, to_jsonb(value), description, category
+FROM (VALUES
 ('fraud_threshold_critical', '0.8', 'Critical risk fraud threshold', 'FRAUD_DETECTION'),
 ('fraud_threshold_high', '0.6', 'High risk fraud threshold', 'FRAUD_DETECTION'),
 ('fraud_threshold_medium', '0.4', 'Medium risk fraud threshold', 'FRAUD_DETECTION'),
@@ -1425,7 +1429,8 @@ INSERT INTO system_config (config_key, config_value, description, category) VALU
 ('monitoring_interval', '60', 'System monitoring interval in seconds', 'SYSTEM'),
 ('alert_email_enabled', 'true', 'Enable email alerts for critical events', 'SYSTEM'),
 ('maintenance_window_start', '02:00', 'Daily maintenance window start time', 'SYSTEM'),
-('maintenance_window_end', '04:00', 'Daily maintenance window end time', 'SYSTEM');
+('maintenance_window_end', '04:00', 'Daily maintenance window end time', 'SYSTEM')
+) AS config(key, value, description, category);
 
 -- Insert sample fraud rules
 INSERT INTO fraud_rules (rule_name, rule_type, rule_category, conditions, actions, priority) VALUES
@@ -1505,21 +1510,9 @@ INSERT INTO merchants (merchant_id, business_name, mcc, business_type, country, 
 -- PERFORMANCE OPTIMIZATION SETTINGS
 -- =====================================================
 
--- Set up automatic statistics collection
-ALTER TABLE transactions SET (autovacuum_analyze_scale_factor = 0.02);
-ALTER TABLE ml_features SET (autovacuum_analyze_scale_factor = 0.05);
-ALTER TABLE fraud_alerts SET (autovacuum_analyze_scale_factor = 0.1);
-ALTER TABLE system_metrics SET (autovacuum_analyze_scale_factor = 0.1);
-
--- Enable parallel query execution for large tables
-ALTER TABLE transactions SET (parallel_workers = 4);
-ALTER TABLE ml_features SET (parallel_workers = 2);
-ALTER TABLE system_metrics SET (parallel_workers = 2);
-
--- Optimize storage for large tables
-ALTER TABLE transactions SET (fillfactor = 90);
-ALTER TABLE ml_features SET (fillfactor = 85);
-ALTER TABLE audit_trail SET (fillfactor = 90);
+-- Storage parameters below are skipped on partitioned parents.
+-- PostgreSQL rejects several reloptions (autovacuum_*, parallel_workers, fillfactor)
+-- when they are set on the parent of a partitioned table.
 
 -- Set up table-specific work_mem for better performance
 COMMENT ON TABLE transactions IS 'Main transactions table - partitioned by timestamp for 10M+ records';
@@ -1591,8 +1584,8 @@ LIMIT 20;
 CREATE VIEW v_index_usage AS
 SELECT 
     schemaname,
-    tablename,
-    indexname,
+    relname AS tablename,
+    indexrelname AS indexname,
     idx_tup_read,
     idx_tup_fetch,
     idx_scan,

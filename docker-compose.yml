@@ -21,7 +21,6 @@ services:
     volumes:
       - postgres_primary_data:/var/lib/postgresql/data
       - ./database/enterprise-schema.sql:/docker-entrypoint-initdb.d/01-enterprise-schema.sql:ro
-      - ./database/partition_management.sql:/docker-entrypoint-initdb.d/02-partition-management.sql:ro
       - ./config/postgresql.conf:/etc/postgresql/postgresql.conf:ro
     command: >
       postgres 
@@ -62,10 +61,11 @@ services:
       - neo4j_logs:/logs
       - neo4j_import:/var/lib/neo4j/import
     healthcheck:
-      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "FraudGraph2024!", "RETURN 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 20s
+      retries: 10
+      start_period: 90s
     networks:
       - fraud_network
 
@@ -106,13 +106,11 @@ services:
 
   # Redis - Caching and Real-time Features
   redis:
-    image: redis/redis-stack:latest
+    image: redis:7-alpine
     container_name: fraud_redis_stack
-    environment:
-      REDIS_ARGS: "--requirepass RedisStack2024! --maxmemory 512mb --maxmemory-policy allkeys-lru"
+    command: redis-server --requirepass RedisStack2024! --maxmemory 512mb --maxmemory-policy allkeys-lru
     ports:
       - "6379:6379"  # Redis
-      - "8001:8001"  # RedisInsight
     volumes:
       - redis_data:/data
     healthcheck:
@@ -125,7 +123,7 @@ services:
 
   # Elasticsearch - Search and Analytics
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    image: elasticsearch:8.12.0
     container_name: fraud_elasticsearch
     environment:
       - discovery.type=single-node

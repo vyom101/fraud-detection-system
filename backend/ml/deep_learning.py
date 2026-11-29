@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-🧠 Deep Learning Models for Advanced Fraud Detection
-Gelişmiş fraud detection için derin öğrenme modelleri
+Deep Learning Models for Advanced Fraud Detection
 """
 
 import logging
@@ -21,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class AutoEncoder(nn.Module):
-    """Anomaly detection için AutoEncoder"""
+    """Autoencoder for anomaly detection."""
 
     def __init__(self, input_dim: int, hidden_dims: List[int] = [64, 32, 16]):
         super(AutoEncoder, self).__init__()
@@ -58,7 +57,7 @@ class AutoEncoder(nn.Module):
 
 
 class LSTMFraudDetector(nn.Module):
-    """Sequence-based fraud detection için LSTM"""
+    """LSTM for sequence-based fraud detection."""
 
     def __init__(self, input_size: int, hidden_size: int = 128, num_layers: int = 2):
         super(LSTMFraudDetector, self).__init__()
@@ -156,7 +155,7 @@ class TransformerFraudDetector(nn.Module):
 
 
 class GraphNeuralNetwork(nn.Module):
-    """Graph-based fraud detection için GNN"""
+    """Graph neural network for fraud detection."""
 
     def __init__(self, input_dim: int, hidden_dim: int = 128):
         super(GraphNeuralNetwork, self).__init__()
@@ -193,7 +192,7 @@ class GraphNeuralNetwork(nn.Module):
 
 
 class EnsembleDeepLearning:
-    """Multiple deep learning modellerinin ensemble'ı"""
+    """Ensemble of multiple deep learning models."""
 
     def __init__(self):
         self.models = {}
@@ -206,7 +205,7 @@ class EnsembleDeepLearning:
         self.weights[name] = weight
 
     def train_ensemble(self, X_train, y_train, X_val, y_val, epochs: int = 100):
-        """Ensemble modellerini eğit"""
+        """Train the ensemble models."""
 
         # Data preprocessing
         X_train_scaled = self.scaler.fit_transform(X_train)
@@ -239,7 +238,7 @@ class EnsembleDeepLearning:
         return results
 
     def _train_pytorch_model(self, model, X_train, y_train, X_val, y_val, epochs):
-        """PyTorch model eğitimi"""
+        """Train a PyTorch model."""
 
         # Convert to tensors
         X_train_tensor = torch.FloatTensor(X_train)
@@ -297,7 +296,7 @@ class EnsembleDeepLearning:
         }
 
     def _train_tensorflow_model(self, model, X_train, y_train, X_val, y_val, epochs):
-        """TensorFlow model eğitimi"""
+        """Train a TensorFlow model."""
 
         # Compile model
         model.compile(

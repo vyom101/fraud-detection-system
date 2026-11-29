@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-🔧 Advanced Feature Engineering for Fraud Detection
-Gelişmiş özellik mühendisliği teknikleri
+Advanced Feature Engineering for Fraud Detection
 """
 
 import warnings
@@ -20,7 +19,7 @@ warnings.filterwarnings("ignore")
 
 
 class AdvancedFeatureEngineer:
-    """Gelişmiş feature engineering sınıfı"""
+    """Advanced feature engineering."""
 
     def __init__(self):
         self.scalers = {}
@@ -31,12 +30,12 @@ class AdvancedFeatureEngineer:
     def create_temporal_features(
         self, df: pd.DataFrame, timestamp_col: str = "timestamp"
     ) -> pd.DataFrame:
-        """Gelişmiş temporal feature'lar oluştur"""
+        """Create advanced temporal features."""
 
         df = df.copy()
         df[timestamp_col] = pd.to_datetime(df[timestamp_col])
 
-        # Temel zaman özellikleri
+        # Basic time features
         df["hour"] = df[timestamp_col].dt.hour
         df["day_of_week"] = df[timestamp_col].dt.dayofweek
         df["day_of_month"] = df[timestamp_col].dt.day
@@ -44,7 +43,7 @@ class AdvancedFeatureEngineer:
         df["quarter"] = df[timestamp_col].dt.quarter
         df["year"] = df[timestamp_col].dt.year
 
-        # Gelişmiş temporal features
+        # Advanced temporal features
         df["is_weekend"] = (df["day_of_week"] >= 5).astype(int)
         df["is_month_start"] = (df["day_of_month"] <= 3).astype(int)
         df["is_month_end"] = (df["day_of_month"] >= 28).astype(int)
@@ -77,7 +76,7 @@ class AdvancedFeatureEngineer:
         user_col: str = "user_id",
         timestamp_col: str = "timestamp",
     ) -> pd.DataFrame:
-        """Velocity ve frequency özellikleri"""
+        """Velocity and frequency features."""
 
         df = df.copy()
         df[timestamp_col] = pd.to_datetime(df[timestamp_col])
@@ -125,7 +124,7 @@ class AdvancedFeatureEngineer:
     def create_behavioral_features(
         self, df: pd.DataFrame, user_col: str = "user_id"
     ) -> pd.DataFrame:
-        """Kullanıcı davranış özellikleri"""
+        """User behavior features."""
 
         df = df.copy()
 
@@ -174,7 +173,7 @@ class AdvancedFeatureEngineer:
         user_col: str = "user_id",
         merchant_col: str = "merchant_id",
     ) -> pd.DataFrame:
-        """Network/Graph özellikleri"""
+        """Network and graph features."""
 
         df = df.copy()
 
@@ -232,7 +231,7 @@ class AdvancedFeatureEngineer:
     def create_statistical_features(
         self, df: pd.DataFrame, amount_col: str = "amount"
     ) -> pd.DataFrame:
-        """İstatistiksel özellikler"""
+        """Statistical features."""
 
         df = df.copy()
 
@@ -514,7 +513,7 @@ class AdvancedFeatureEngineer:
         amount_col: str = "amount",
         target_col: str = "is_fraud",
     ) -> pd.DataFrame:
-        """Tüm feature engineering işlemlerini uygula"""
+        """Apply the full feature engineering pipeline."""
 
         print("🔧 Starting comprehensive feature engineering...")
 

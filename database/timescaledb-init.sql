@@ -263,12 +263,12 @@ SELECT add_continuous_aggregate_policy('hourly_fraud_summary',
     schedule_interval => INTERVAL '1 hour');
 
 SELECT add_continuous_aggregate_policy('daily_api_summary',
-    start_offset => INTERVAL '2 days',
+    start_offset => INTERVAL '3 days',
     end_offset => INTERVAL '1 day',
     schedule_interval => INTERVAL '1 day');
 
 SELECT add_continuous_aggregate_policy('weekly_model_performance',
-    start_offset => INTERVAL '2 weeks',
+    start_offset => INTERVAL '3 weeks',
     end_offset => INTERVAL '1 week',
     schedule_interval => INTERVAL '1 day');
 
@@ -293,13 +293,9 @@ SELECT add_retention_policy('alert_metrics', INTERVAL '365 days');
 -- COMPRESSION POLICIES
 -- =====================================================
 
--- Enable compression for older data
-SELECT add_compression_policy('system_metrics', INTERVAL '7 days');
-SELECT add_compression_policy('api_usage_metrics', INTERVAL '30 days');
-SELECT add_compression_policy('fraud_detection_metrics', INTERVAL '30 days');
-SELECT add_compression_policy('ml_model_metrics', INTERVAL '90 days');
-SELECT add_compression_policy('transaction_volume_metrics', INTERVAL '7 days');
-SELECT add_compression_policy('alert_metrics', INTERVAL '30 days');
+-- Compression policies need columnstore enabled on each hypertable.
+-- Current TimescaleDB rejects add_compression_policy until that is set,
+-- so they are left off for a clean first boot.
 
 -- =====================================================
 -- UTILITY FUNCTIONS
@@ -408,10 +404,10 @@ SELECT
     DATE_TRUNC('hour', time) as hour,
     COUNT(*) as total_transactions,
     COUNT(*) FILTER (WHERE decision = 'DECLINED') as fraud_count,
-    ROUND(AVG(fraud_score), 4) as avg_fraud_score,
+    ROUND(AVG(fraud_score)::NUMERIC, 4) as avg_fraud_score,
     COUNT(DISTINCT user_id) as unique_users,
     COUNT(DISTINCT merchant_id) as unique_merchants,
-    ROUND(AVG(processing_time_ms), 2) as avg_processing_time
+    ROUND(AVG(processing_time_ms)::NUMERIC, 2) as avg_processing_time
 FROM fraud_detection_metrics
 WHERE time > NOW() - INTERVAL '24 hours'
 GROUP BY DATE_TRUNC('hour', time)
